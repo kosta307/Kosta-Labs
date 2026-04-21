@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kosta Labs — Peptide Protocol Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #060f18;
+    --bg-2: #091522;
+    --surface: #0d1e2e;
+    --surface-2: #112a3f;
+    --surface-3: #17364f;
+    --border: #1b3a55;
+    --border-strong: #27527a;
+    --text: #e8f1f8;
+    --text-muted: #93adc4;
+    --text-subtle: #5e7a91;
+    --mint: #6ee7d3;
+    --mint-2: #4fd1c5;
+    --mint-deep: #2dd4bf;
+    --mint-glow: rgba(110, 231, 211, 0.15);
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --danger-deep: #ef4444;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.35);
+    --shadow-lg: 0 18px 40px rgba(0,0,0,0.45);
+    --shadow-glow: 0 0 0 1px rgba(110,231,211,0.25), 0 8px 30px rgba(45,212,191,0.15);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-lg: 20px;
+    --gradient-mint: linear-gradient(135deg, #6ee7d3 0%, #22d3ee 100%);
+    --gradient-purple: linear-gradient(135deg, #a78bfa 0%, #f472b6 100%);
+    --gradient-amber: linear-gradient(135deg, #fbbf24 0%, #fb7185 100%);
+    --gradient-green: linear-gradient(135deg, #34d399 0%, #6ee7d3 100%);
+    --gradient-bg: radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,0.08), transparent 60%),
+                   radial-gradient(1000px 500px at 110% 10%, rgba(167,139,250,0.06), transparent 60%),
+                   radial-gradient(900px 700px at 50% 120%, rgba(110,231,211,0.05), transparent 60%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    background-image: var(--gradient-bg);
+    background-attachment: fixed;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit; font-size: inherit; color: inherit;
+  }
+
+  h1, h2, h3, h4 { font-family: 'Space Grotesk', 'Inter', sans-serif; letter-spacing: -0.01em; }
+
+  ::selection { background: var(--mint-glow); color: var(--mint); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+  /* ==== Layout ==== */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+
+  .sidebar {
+    background: linear-gradient(180deg, rgba(13,30,46,0.95) 0%, rgba(9,21,34,0.95) 100%);
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    backdrop-filter: blur(10px);
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    padding: 4px 6px 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .brand-mark {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 20%, rgba(110,231,211,0.18), transparent 70%), linear-gradient(145deg, #0e2336, #091624);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .brand-mark svg { width: 26px; height: 26px; }
+
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700; font-size: 15px; letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .brand-sub {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--mint); font-weight: 600;
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav-section {
+    font-size: 10px; color: var(--text-subtle);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 16px 10px 8px; font-weight: 600;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 11px; border-radius: var(--radius-sm);
+    background: transparent; border: 1px solid transparent; cursor: pointer;
+    color: var(--text-muted); font-weight: 500; font-size: 13.5px;
+    text-align: left; width: 100%;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover {
+    background: var(--surface-2); color: var(--text);
+  }
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(110,231,211,0.12), rgba(34,211,238,0.08));
+    color: var(--mint); font-weight: 600;
+    border-color: rgba(110,231,211,0.2);
+    box-shadow: inset 0 0 0 1px rgba(110,231,211,0.08);
+  }
+  .nav-icon { width: 17px; height: 17px; flex-shrink: 0; }
+  .nav-count {
+    margin-left: auto;
+    background: var(--surface-3); color: var(--text-muted);
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    min-width: 20px; text-align: center;
+  }
+  .nav-btn.active .nav-count {
+    background: rgba(110,231,211,0.18); color: var(--mint);
+  }
+
+  .sidebar-footer {
+    margin-top: auto; display: flex; flex-direction: column; gap: 8px;
+    padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  .sidebar-tag {
+    font-size: 11px; color: var(--text-subtle); padding: 8px 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+  /* ==== Main ==== */
+  .main { min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    background: rgba(9,21,34,0.7);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 36px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .topbar-title h1 { font-size: 20px; font-weight: 700; }
+  .topbar-sub { font-size: 12.5px; color: var(--text-subtle); margin-top: 3px; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  .content { padding: 28px 36px 60px; max-width: 1480px; margin: 0 auto; width: 100%; }
+
+  /* ==== Buttons ==== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); cursor: pointer; font-weight: 500; font-size: 13px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+  .btn svg { width: 15px; height: 15px; }
+
+  .btn-primary {
+    background: var(--gradient-mint); color: #052028; border-color: transparent;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(45,212,191,0.25);
+  }
+  .btn-primary:hover {
+    background: var(--gradient-mint); filter: brightness(1.08);
+    box-shadow: 0 6px 20px rgba(45,212,191,0.35);
+  }
+
+  .btn-ghost {
+    background: transparent; border-color: var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface-2); }
+
+  .btn-danger { color: var(--danger); border-color: rgba(248,113,113,0.25); background: rgba(248,113,113,0.08); }
+  .btn-danger:hover { background: rgba(248,113,113,0.15); }
+
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-icon { padding: 7px; }
+  .btn-icon svg { width: 14px; height: 14px; }
+
+  /* ==== Cards ==== */
+  .card {
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-md);
+  }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .card-title .title-accent {
+    width: 3px; height: 16px; border-radius: 2px; background: var(--gradient-mint);
+  }
+
+  /* ==== Dashboard KPIs ==== */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .kpi {
+    position: relative; overflow: hidden;
+    background: linear-gradient(160deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .kpi::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--kpi-color, var(--mint));
+    opacity: 0.9;
+  }
+  .kpi-label {
+    font-size: 11px; color: var(--text-subtle);
+    letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .kpi-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px; font-weight: 700; margin-top: 6px;
+    color: var(--text);
+  }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .kpi-icon {
+    position: absolute; top: 16px; right: 16px;
+    width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--kpi-bg, var(--mint-glow));
+    color: var(--kpi-color, var(--mint));
+  }
+  .kpi-icon svg { width: 18px; height: 18px; }
+
+  /* ==== Clients grid ==== */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-header h2 {
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-header h2::before {
+    content: ''; width: 3px; height: 18px; background: var(--gradient-mint); border-radius: 2px;
+  }
+  .section-actions { display: flex; gap: 8px; align-items: center; }
+
+  .search-box {
+    position: relative; display: inline-flex; align-items: center;
+  }
+  .search-box svg {
+    position: absolute; left: 10px; width: 14px; height: 14px;
+    color: var(--text-subtle); pointer-events: none;
+  }
+  .search-box input {
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 8px 10px 8px 32px; border-radius: var(--radius-sm);
+    color: var(--text); width: 220px; font-size: 13px;
+    transition: all 0.15s;
+  }
+  .search-box input:focus {
+    outline: none; border-color: var(--mint);
+    box-shadow: 0 0 0 3px var(--mint-glow);
+  }
+
+  .client-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .client-card {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    overflow: hidden;
+  }
+  .client-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--flag-color, var(--text-subtle));
+  }
+  .client-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .client-card-top {
+    display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+  }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center;
+    font-family: 'Space Grotesk'; font-weight: 700; font-size: 15px;
+    color: #042028;
+    background: var(--avatar-bg, var(--gradient-mint));
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .client-name-row { flex: 1; min-width: 0; }
+  .client-name {
+    font-weight: 600; font-size: 15px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .client-meta {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+  }
+  .flag-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    background: var(--flag-bg); color: var(--flag-color);
+  }
+  .flag-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .flag-green { --flag-color: var(--success); --flag-bg: rgba(52,211,153,0.12); }
+  .flag-yellow { --flag-color: var(--warning); --flag-bg: rgba(251,191,36,0.12); }
+  .flag-red { --flag-color: var(--danger); --flag-bg: rgba(248,113,113,0.12); }
+
+  .client-peptides {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; min-height: 24px;
+  }
+  .pep-chip {
+    background: var(--surface-3); color: var(--text);
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+    border: 1px solid var(--border);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pep-chip .pep-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .empty-chip {
+    font-size: 11.5px; color: var(--text-subtle); font-style: italic;
+  }
+
+  .client-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .stat-mini { display: flex; flex-direction: column; }
+  .stat-mini-label {
+    font-size: 10px; color: var(--text-subtle); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .stat-mini-value {
+    font-family: 'Space Grotesk'; font-size: 15px; font-weight: 600;
+    color: var(--text); margin-top: 2px;
+  }
+
+  /* ==== Empty state ==== */
+  .empty-state {
+    padding: 60px 20px; text-align: center;
+    background: var(--surface); border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+  .empty-state svg { width: 48px; height: 48px; color: var(--mint); opacity: 0.6; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; margin-bottom: 6px; }
+  .empty-state p { color: var(--text-muted); margin-bottom: 18px; font-size: 13.5px; }
+
+  /* ==== Client Detail ==== */
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--text-muted);
+    background: transparent; border: none; cursor: pointer;
+    padding: 6px 0; margin-bottom: 10px;
+  }
+  .back-btn:hover { color: var(--mint); }
+
+  .client-header {
+    display: flex; align-items: flex-start; gap: 18px;
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .client-header::before {
+    content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 4px;
+    background: var(--flag-color, var(--mint));
+  }
+  .client-header .avatar { width: 58px; height: 58px; font-size: 21px; border-radius: 15px; }
+  .client-header-body { flex: 1; min-width: 0; }
+  .client-header-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .client-header h1 { font-size: 22px; font-weight: 700; }
+  .client-header-meta {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    color: var(--text-muted); font-size: 13px; margin-top: 6px;
+  }
+  .client-header-meta span {
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .client-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .tabs {
+    display: flex; gap: 2px; border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 11px 16px; font-size: 13px; font-weight: 500;
+    background: transparent; border: none; color: var(--text-muted);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--mint); border-bottom-color: var(--mint);
+    font-weight: 600;
+  }
+  .tab-count {
+    background: var(--surface-3); color: var(--text-muted);
+    font-size: 10.5px; padding: 1px 7px; border-radius: 999px;
+    font-weight: 600;
+  }
+  .tab.active .tab-count {
+    background: var(--mint-glow); color: var(--mint);
+  }
+
+  .panel { display: none; animation: fadeIn 0.18s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==== Overview Tab ==== */
+  .overview-grid {
+    display: grid; grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+  .g-6 { grid-column: span 6; }
+  .g-4 { grid-column: span 4; }
+  .g-8 { grid-column: span 8; }
+  .g-12 { grid-column: span 12; }
+  @media (max-width: 900px) { .g-4, .g-6, .g-8 { grid-column: span 12; } }
+
+  .demo-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  .demo-item { }
+  .demo-label {
+    font-size: 10.5px; color: var(--text-subtle); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .demo-value {
+    font-size: 14px; color: var(--text); margin-top: 4px; font-weight: 500;
+  }
+  .demo-value.empty { color: var(--text-subtle); font-style: italic; font-weight: 400; }
+  .contra-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .contra-chip {
+    background: rgba(248,113,113,0.1); color: var(--danger);
+    border: 1px solid rgba(248,113,113,0.25);
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  }
+
+  /* ==== Protocol ==== */
+  .peptide-list { display: flex; flex-direction: column; gap: 12px; }
+  .peptide-row {
+    background: linear-gradient(145deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative; overflow: hidden;
+  }
+  .peptide-row::before {
+    content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
+    background: var(--pep-color, var(--mint));
+  }
+  .pep-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pep-name-block { display: flex; align-items: center; gap: 10px; }
+  .pep-swatch {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--pep-color, var(--mint));
+    box-shadow: 0 0 10px var(--pep-color, var(--mint));
+  }
+  .pep-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px; font-weight: 600;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .status-active { background: rgba(52,211,153,0.14); color: var(--success); }
+  .status-paused { background: rgba(251,191,36,0.14); color: var(--warning); }
+  .status-completed { background: rgba(147,173,196,0.12); color: var(--text-muted); }
+
+  .pep-details {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px; margin-top: 12px;
+  }
+  .pep-det { display: flex; flex-direction: column; }
+  .pep-det-l {
+    font-size: 10.5px; color: var(--text-subtle); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .pep-det-v {
+    font-size: 13.5px; color: var(--text); margin-top: 3px; font-weight: 500;
+  }
+  .pep-notes {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--text-muted); line-height: 1.55;
+  }
+  .pep-actions {
+    display: flex; gap: 6px;
+  }
+
+  /* ==== Check-ins ==== */
+  .checkin-list { display: flex; flex-direction: column; gap: 12px; }
+  .checkin-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .checkin-top {
+    display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .checkin-date {
+    font-family: 'Space Grotesk';
+    font-weight: 600; font-size: 14.5px;
+  }
+  .score-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+  }
+  @media (max-width: 700px) { .score-grid { grid-template-columns: repeat(2, 1fr); } }
+  .score-cell {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px; text-align: center;
+    position: relative;
+  }
+  .score-cell .score-label {
+    font-size: 10px; color: var(--text-subtle); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+  }
+  .score-value {
+    font-family: 'Space Grotesk'; font-size: 22px; font-weight: 700; margin-top: 2px;
+    color: var(--score-color, var(--text));
+  }
+  .score-bar {
+    margin-top: 5px; height: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%; background: var(--score-color, var(--mint));
+    transition: width 0.3s ease;
+  }
+  .checkin-side {
+    margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  @media (max-width: 700px) { .checkin-side { grid-template-columns: 1fr; } }
+  .side-block h4 {
+    font-size: 11px; color: var(--text-subtle); letter-spacing: 0.1em; text-transform: uppercase;
+    font-weight: 600; margin-bottom: 4px;
+  }
+  .side-block p {
+    color: var(--text); font-size: 13px; line-height: 1.55;
+  }
+  .side-block p.empty { color: var(--text-subtle); font-style: italic; }
+
+  /* ==== Labs ==== */
+  .lab-list { display: flex; flex-direction: column; gap: 12px; }
+  .lab-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .lab-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .marker-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .marker {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+  }
+  .marker-name {
+    font-size: 11px; color: var(--text-subtle); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;
+  }
+  .marker-val {
+    font-family: 'Space Grotesk'; font-size: 17px; font-weight: 700; margin-top: 3px;
+    color: var(--mint);
+  }
+  .marker-unit { font-size: 11.5px; color: var(--text-muted); margin-left: 3px; font-weight: 500; font-family: 'Inter'; }
+
+  /* ==== Notes ==== */
+  .notes-area {
+    width: 100%; min-height: 280px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    color: var(--text); resize: vertical; line-height: 1.6;
+    font-size: 14px;
+  }
+  .notes-area:focus { outline: none; border-color: var(--mint); box-shadow: 0 0 0 3px var(--mint-glow); }
+  .notes-save-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .saved-indicator { font-size: 12px; color: var(--success); opacity: 0; transition: opacity 0.3s; }
+  .saved-indicator.show { opacity: 1; }
+
+  /* ==== Chart container ==== */
+  .chart-wrap { position: relative; height: 280px; }
+
+  /* ==== Modal ==== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(4,10,17,0.7);
+    backdrop-filter: blur(8px);
+    display: none; justify-content: center; align-items: flex-start;
+    z-index: 100; overflow-y: auto;
+    padding: 40px 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: linear-gradient(180deg, var(--surface) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    width: 100%; max-width: 560px;
+    box-shadow: var(--shadow-lg);
+    animation: modalIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .modal.large { max-width: 720px; }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-20px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h3 {
+    font-size: 17px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .modal-header h3::before {
+    content: ''; width: 3px; height: 18px; background: var(--gradient-mint); border-radius: 2px;
+  }
+  .modal-close {
+    background: transparent; border: none; cursor: pointer; color: var(--text-muted);
+    width: 30px; height: 30px; display: grid; place-items: center;
+    border-radius: var(--radius-sm);
+  }
+  .modal-close:hover { color: var(--text); background: var(--surface-2); }
+  .modal-body { padding: 22px 24px; max-height: calc(100vh - 200px); overflow-y: auto; }
+  .modal-footer {
+    padding: 16px 24px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  /* ==== Forms ==== */
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-field label {
+    font-size: 12px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+  .form-field label .req { color: var(--danger); }
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 13.5px;
+    transition: all 0.15s;
+  }
+  .form-field input:focus,
+  .form-field select:focus,
+  .form-field textarea:focus {
+    outline: none; border-color: var(--mint);
+    box-shadow: 0 0 0 3px var(--mint-glow);
+  }
+  .form-field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .form-field .hint { font-size: 11.5px; color: var(--text-subtle); }
+
+  .segmented {
+    display: flex; gap: 4px; background: var(--surface-2);
+    padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  }
+  .seg-btn {
+    flex: 1; padding: 7px 10px; border-radius: 6px;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 12.5px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active { background: var(--surface-3); color: var(--text); font-weight: 600; }
+  .seg-btn.active.seg-green { color: var(--success); }
+  .seg-btn.active.seg-yellow { color: var(--warning); }
+  .seg-btn.active.seg-red { color: var(--danger); }
+
+  .score-slider-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  .score-slider-row label {
+    font-size: 12px; font-weight: 600;
+    width: 80px; flex-shrink: 0;
+    color: var(--text-muted);
+  }
+  .score-slider-row input[type=range] { flex: 1; accent-color: var(--mint); }
+  .score-slider-row .score-num {
+    font-family: 'Space Grotesk'; font-weight: 700; font-size: 16px;
+    width: 30px; text-align: right; color: var(--mint);
+  }
+
+  /* Marker rows inside lab modal */
+  .marker-editor { display: flex; flex-direction: column; gap: 8px; }
+  .marker-editor-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px;
+  }
+  .marker-editor-row input {
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text); font-size: 13px;
+  }
+
+  /* Settings */
+  .settings-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row h4 { font-size: 14px; margin-bottom: 2px; }
+  .settings-row p { font-size: 12.5px; color: var(--text-muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--mint);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    color: var(--text); font-size: 13px;
+    box-shadow: var(--shadow-lg);
+    z-index: 200;
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast svg { color: var(--mint); width: 16px; height: 16px; }
+
+  /* Hide initially */
+  .hidden { display: none !important; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static; height: auto; flex-direction: row; overflow-x: auto;
+      padding: 14px;
+    }
+    .brand { border-bottom: none; margin-bottom: 0; padding: 0 10px 0 0; border-right: 1px solid var(--border); }
+    .nav { flex-direction: row; gap: 4px; }
+    .nav-section { display: none; }
+    .sidebar-footer { display: none; }
+    .content { padding: 20px 16px; }
+    .topbar { padding: 14px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <!-- Kosta Labs vial-K SVG mark -->
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="vialGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#6ee7d3"/>
+              <stop offset="1" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <rect x="14" y="3" width="12" height="4" rx="1" stroke="url(#vialGrad)" stroke-width="1.6"/>
+          <path d="M12 9 C12 8, 13 7, 14 7 L26 7 C27 7, 28 8, 28 9 L28 33 C28 35.8, 25.8 38, 23 38 L17 38 C14.2 38, 12 35.8, 12 33 Z"
+                stroke="url(#vialGrad)" stroke-width="1.6" fill="none"/>
+          <text x="20" y="27" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="13" fill="url(#vialGrad)">K</text>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">KOSTA LABS</div>
+        <div class="brand-sub">Peptide Tracker</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="mainNav">
+      <div class="nav-section">Workspace</div>
+      <button class="nav-btn active" data-view="dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" data-view="clients">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Clients
+        <span class="nav-count" id="navClientCount">0</span>
+      </button>
+
+      <div class="nav-section">Data</div>
+      <button class="nav-btn" data-view="settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-tag"><span class="dot"></span>Data stored locally</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="topbar-sub" id="pageSub">Clinical overview of your practice</div>
+      </div>
+      <div class="topbar-actions" id="topbarActions">
+        <!-- injected -->
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <!-- views injected by JS -->
+    </div>
+  </main>
+</div>
+
+<!-- ============ MODAL ROOT ============ -->
+<div class="modal-overlay" id="modalRoot">
+  <div class="modal" id="modal"></div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   KOSTA LABS — PEPTIDE PROTOCOL TRACKER
+   Single-file web app • localStorage persistence
+   ========================================================= */
+
+/* ------------------ State ------------------ */
+const STORAGE_KEY = 'kosta_peptide_tracker_v1';
+
+const defaultState = { clients: [], meta: { createdAt: new Date().toISOString(), version: 1 } };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(defaultState);
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error('Failed to load state', e);
+    return structuredClone(defaultState);
+  }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+let state = loadState();
+let view = 'dashboard';
+let activeClientId = null;
+let activeTab = 'overview';
+let searchQuery = '';
+
+/* ------------------ Utilities ------------------ */
+const PEPTIDE_PALETTE = ['#6ee7d3','#22d3ee','#a78bfa','#f472b6','#fbbf24','#34d399','#fb7185','#60a5fa','#c084fc','#f59e0b'];
+function peptideColor(idx) { return PEPTIDE_PALETTE[idx % PEPTIDE_PALETTE.length]; }
+
+function initials(name) {
+  if (!name) return '?';
+  const parts = name.trim().split(/\s+/);
+  return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+}
+
+function avatarGradient(name) {
+  if (!name) return 'var(--gradient-mint)';
+  const hash = [...name].reduce((a,c)=>a + c.charCodeAt(0), 0);
+  const gradients = [
+    'linear-gradient(135deg, #6ee7d3, #22d3ee)',
+    'linear-gradient(135deg, #a78bfa, #f472b6)',
+    'linear-gradient(135deg, #fbbf24, #fb7185)',
+    'linear-gradient(135deg, #34d399, #6ee7d3)',
+    'linear-gradient(135deg, #60a5fa, #a78bfa)',
+    'linear-gradient(135deg, #f472b6, #fb7185)'
+  ];
+  return gradients[hash % gradients.length];
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+function fmtDateShort(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function daysBetween(a, b) {
+  const aD = new Date(a), bD = new Date(b);
+  return Math.round((bD - aD) / 86400000);
+}
+function daysSince(iso) {
+  if (!iso) return null;
+  return daysBetween(iso, new Date());
+}
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>${escapeHtml(msg)}`;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ------------------ CRUD ------------------ */
+function getClient(id) { return state.clients.find(c => c.id === id); }
+
+function createClient(data) {
+  const c = {
+    id: uid(),
+    name: data.name,
+    createdAt: new Date().toISOString(),
+    demographics: {
+      age: data.age || '',
+      sex: data.sex || '',
+      weight: data.weight || '',
+      weightUnit: data.weightUnit || 'lb',
+      primaryGoal: data.primaryGoal || '',
+      contraindications: data.contraindications ? data.contraindications.split(',').map(s=>s.trim()).filter(Boolean) : []
+    },
+    flag: data.flag || 'green',
+    notes: data.notes || '',
+    peptides: [],
+    checkIns: [],
+    labs: []
+  };
+  state.clients.push(c);
+  saveState();
+  return c;
+}
+
+function updateClient(id, data) {
+  const c = getClient(id);
+  if (!c) return;
+  Object.assign(c, {
+    name: data.name ?? c.name,
+    flag: data.flag ?? c.flag,
+  });
+  c.demographics = {
+    age: data.age ?? c.demographics.age,
+    sex: data.sex ?? c.demographics.sex,
+    weight: data.weight ?? c.demographics.weight,
+    weightUnit: data.weightUnit ?? c.demographics.weightUnit,
+    primaryGoal: data.primaryGoal ?? c.demographics.primaryGoal,
+    contraindications: data.contraindications !== undefined
+      ? (typeof data.contraindications === 'string'
+          ? data.contraindications.split(',').map(s=>s.trim()).filter(Boolean)
+          : data.contraindications)
+      : c.demographics.contraindications
+  };
+  saveState();
+}
+
+function deleteClient(id) {
+  state.clients = state.clients.filter(c => c.id !== id);
+  saveState();
+}
+
+function addPeptide(clientId, data) {
+  const c = getClient(clientId); if (!c) return;
+  c.peptides.push({
+    id: uid(),
+    name: data.name,
+    dosage: data.dosage,
+    frequency: data.frequency,
+    startDate: data.startDate,
+    plannedEndDate: data.plannedEndDate || '',
+    offCycleWeeks: data.offCycleWeeks || '',
+    status: data.status || 'active',
+    statusReason: data.statusReason || '',
+    notes: data.notes || ''
+  });
+  saveState();
+}
+function updatePeptide(clientId, pepId, data) {
+  const c = getClient(clientId); if (!c) return;
+  const p = c.peptides.find(x => x.id === pepId); if (!p) return;
+  Object.assign(p, data);
+  saveState();
+}
+function deletePeptide(clientId, pepId) {
+  const c = getClient(clientId); if (!c) return;
+  c.peptides = c.peptides.filter(p => p.id !== pepId);
+  saveState();
+}
+
+function addCheckIn(clientId, data) {
+  const c = getClient(clientId); if (!c) return;
+  c.checkIns.push({
+    id: uid(),
+    date: data.date,
+    scores: data.scores,
+    sideEffects: data.sideEffects || '',
+    compliance: data.compliance || '',
+    notes: data.notes || ''
+  });
+  c.checkIns.sort((a,b) => new Date(b.date) - new Date(a.date));
+  saveState();
+}
+function updateCheckIn(clientId, ciId, data) {
+  const c = getClient(clientId); if (!c) return;
+  const ci = c.checkIns.find(x=>x.id === ciId); if (!ci) return;
+  Object.assign(ci, data);
+  c.checkIns.sort((a,b) => new Date(b.date) - new Date(a.date));
+  saveState();
+}
+function deleteCheckIn(clientId, ciId) {
+  const c = getClient(clientId); if (!c) return;
+  c.checkIns = c.checkIns.filter(x => x.id !== ciId);
+  saveState();
+}
+
+function addLab(clientId, data) {
+  const c = getClient(clientId); if (!c) return;
+  c.labs.push({ id: uid(), date: data.date, markers: data.markers, notes: data.notes || '' });
+  c.labs.sort((a,b) => new Date(b.date) - new Date(a.date));
+  saveState();
+}
+function updateLab(clientId, labId, data) {
+  const c = getClient(clientId); if (!c) return;
+  const l = c.labs.find(x=>x.id === labId); if (!l) return;
+  Object.assign(l, data);
+  c.labs.sort((a,b) => new Date(b.date) - new Date(a.date));
+  saveState();
+}
+function deleteLab(clientId, labId) {
+  const c = getClient(clientId); if (!c) return;
+  c.labs = c.labs.filter(x => x.id !== labId);
+  saveState();
+}
+
+/* ------------------ Routing / render ------------------ */
+function go(v, opts = {}) {
+  view = v;
+  if (opts.clientId) activeClientId = opts.clientId;
+  if (opts.tab) activeTab = opts.tab;
+  render();
+}
+
+function render() {
+  // nav
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === (view === 'client' ? 'clients' : view));
+  });
+  document.getElementById('navClientCount').textContent = state.clients.length;
+
+  // topbar
+  const title = document.getElementById('pageTitle');
+  const sub = document.getElementById('pageSub');
+  const actions = document.getElementById('topbarActions');
+
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+  actions.innerHTML = '';
+
+  if (view === 'dashboard') {
+    title.textContent = 'Dashboard';
+    sub.textContent = 'Clinical overview of your practice';
+    actions.innerHTML = `
+      <button class="btn btn-ghost" onclick="go('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import / Export
+      </button>
+      <button class="btn btn-primary" onclick="openClientModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Client
+      </button>
+    `;
+    renderDashboard(content);
+  } else if (view === 'clients') {
+    title.textContent = 'Clients';
+    sub.textContent = `${state.clients.length} ${state.clients.length === 1 ? 'client' : 'clients'} in your practice`;
+    actions.innerHTML = `
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search clients..." value="${escapeHtml(searchQuery)}" oninput="searchQuery = this.value; renderClientGrid();"/>
+      </div>
+      <button class="btn btn-primary" onclick="openClientModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Client
+      </button>
+    `;
+    content.innerHTML = `<div id="clientGridRoot"></div>`;
+    renderClientGrid();
+  } else if (view === 'client') {
+    const c = getClient(activeClientId);
+    if (!c) { go('clients'); return; }
+    title.textContent = c.name;
+    sub.textContent = 'Client profile & protocol';
+    renderClientDetail(content, c);
+  } else if (view === 'settings') {
+    title.textContent = 'Settings';
+    sub.textContent = 'Data management & preferences';
+    renderSettings(content);
+  }
+}
+
+/* ------------------ Dashboard ------------------ */
+function renderDashboard(root) {
+  const clients = state.clients;
+  const totalClients = clients.length;
+  const activeProtocols = clients.reduce((sum, c) => sum + c.peptides.filter(p => p.status === 'active').length, 0);
+  const flaggedCount = clients.filter(c => c.flag === 'red' || c.flag === 'yellow').length;
+  const recentCheckIns = clients.reduce((sum, c) => {
+    return sum + c.checkIns.filter(ci => daysSince(ci.date) <= 7).length;
+  }, 0);
+
+  root.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi" style="--kpi-color: var(--mint); --kpi-bg: rgba(110,231,211,0.12);">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="kpi-label">Active Clients</div>
+        <div class="kpi-value">${totalClients}</div>
+        <div class="kpi-sub">${totalClients === 0 ? 'Add your first client' : 'In your practice'}</div>
+      </div>
+
+      <div class="kpi" style="--kpi-color: var(--cyan); --kpi-bg: rgba(34,211,238,0.12);">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 8l3 3-3 3"/><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c2.39 0 4.68.95 6.36 2.64"/></svg>
+        </div>
+        <div class="kpi-label">Active Protocols</div>
+        <div class="kpi-value">${activeProtocols}</div>
+        <div class="kpi-sub">Peptides currently running</div>
+      </div>
+
+      <div class="kpi" style="--kpi-color: var(--amber); --kpi-bg: rgba(251,191,36,0.12);">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="kpi-label">Needs Attention</div>
+        <div class="kpi-value">${flaggedCount}</div>
+        <div class="kpi-sub">Yellow or red flag</div>
+      </div>
+
+      <div class="kpi" style="--kpi-color: var(--purple); --kpi-bg: rgba(167,139,250,0.12);">
+        <div class="kpi-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m0 4v10"/><path d="M5 8l7-6 7 6"/><path d="M5 16l7 6 7-6"/></svg>
+        </div>
+        <div class="kpi-label">Check-ins (7d)</div>
+        <div class="kpi-value">${recentCheckIns}</div>
+        <div class="kpi-sub">Recent subjective logs</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h2>All Clients</h2>
+      <div class="section-actions">
+        ${clients.length > 0 ? `<button class="btn btn-ghost btn-sm" onclick="go('clients')">View all →</button>` : ''}
+      </div>
+    </div>
+
+    <div id="dashClientGrid"></div>
+  `;
+
+  const grid = root.querySelector('#dashClientGrid');
+  if (clients.length === 0) {
+    grid.innerHTML = emptyStateHTML(
+      'No clients yet',
+      'Create your first client profile to start tracking peptide protocols, check-ins, labs, and clinical notes.',
+      `<button class="btn btn-primary" onclick="openClientModal()">
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+         Create First Client
+       </button>
+       <button class="btn btn-ghost" onclick="loadDemoData()">Load demo data</button>`
+    );
+  } else {
+    grid.innerHTML = `<div class="client-grid">${clients.slice(0, 6).map(clientCardHTML).join('')}</div>`;
+  }
+}
+
+function emptyStateHTML(title, body, actionsHTML = '') {
+  return `
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="3" width="14" height="4" rx="1"/>
+        <path d="M6 7 L6 19 a3 3 0 0 0 3 3 h6 a3 3 0 0 0 3 -3 L18 7 Z"/>
+      </svg>
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(body)}</p>
+      <div style="display:flex; gap: 8px; justify-content: center;">${actionsHTML}</div>
+    </div>
+  `;
+}
+
+/* ------------------ Client grid ------------------ */
+function renderClientGrid() {
+  const root = document.getElementById('clientGridRoot');
+  if (!root) return;
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = q
+    ? state.clients.filter(c =>
+        c.name.toLowerCase().includes(q) ||
+        c.peptides.some(p => p.name.toLowerCase().includes(q)) ||
+        (c.demographics?.primaryGoal || '').toLowerCase().includes(q)
+      )
+    : state.clients;
+
+  if (state.clients.length === 0) {
+    root.innerHTML = emptyStateHTML(
+      'No clients yet',
+      'Add clients to begin tracking protocols.',
+      `<button class="btn btn-primary" onclick="openClientModal()">New Client</button>
+       <button class="btn btn-ghost" onclick="loadDemoData()">Load demo data</button>`
+    );
+    return;
+  }
+  if (filtered.length === 0) {
+    root.innerHTML = `<div class="empty-state"><h3>No matches</h3><p>Try a different search term.</p></div>`;
+    return;
+  }
+  root.innerHTML = `<div class="client-grid">${filtered.map(clientCardHTML).join('')}</div>`;
+}
+
+function clientCardHTML(c) {
+  const active = c.peptides.filter(p => p.status === 'active');
+  const chips = active.length
+    ? active.slice(0, 4).map((p, i) => {
+        const idx = c.peptides.findIndex(x => x.id === p.id);
+        return `<span class="pep-chip"><span class="pep-dot" style="background:${peptideColor(idx)}"></span>${escapeHtml(p.name)}</span>`;
+      }).join('') + (active.length > 4 ? `<span class="pep-chip">+${active.length - 4}</span>` : '')
+    : `<span class="empty-chip">No active peptides</span>`;
+
+  const lastCheckIn = c.checkIns[0];
+  const lastCiText = lastCheckIn ? `${daysSince(lastCheckIn.date)}d ago` : '—';
+
+  return `
+    <div class="client-card flag-${c.flag}" style="--flag-color: var(--${c.flag === 'green' ? 'success' : c.flag === 'yellow' ? 'warning' : 'danger'});" onclick="go('client', { clientId: '${c.id}', tab: 'overview' })">
+      <div class="client-card-top">
+        <div class="avatar" style="background: ${avatarGradient(c.name)}">${initials(c.name)}</div>
+        <div class="client-name-row">
+          <div class="client-name">${escapeHtml(c.name)}</div>
+          <div class="client-meta">${escapeHtml(c.demographics?.primaryGoal || 'No goal set')}</div>
+        </div>
+        <span class="flag-badge flag-${c.flag}"><span class="flag-dot"></span>${c.flag}</span>
+      </div>
+      <div class="client-peptides">${chips}</div>
+      <div class="client-stats">
+        <div class="stat-mini">
+          <div class="stat-mini-label">Peptides</div>
+          <div class="stat-mini-value">${active.length}</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-label">Check-ins</div>
+          <div class="stat-mini-value">${c.checkIns.length}</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-label">Last Log</div>
+          <div class="stat-mini-value" style="font-size:13px;">${lastCiText}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ------------------ Client detail ------------------ */
+function renderClientDetail(root, c) {
+  const flagColorVar = c.flag === 'green' ? 'var(--success)' : c.flag === 'yellow' ? 'var(--warning)' : 'var(--danger)';
+
+  root.innerHTML = `
+    <button class="back-btn" onclick="go('clients')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      Back to clients
+    </button>
+
+    <div class="client-header" style="--flag-color: ${flagColorVar};">
+      <div class="avatar" style="background: ${avatarGradient(c.name)}">${initials(c.name)}</div>
+      <div class="client-header-body">
+        <div class="client-header-top">
+          <h1>${escapeHtml(c.name)}</h1>
+          <span class="flag-badge flag-${c.flag}"><span class="flag-dot"></span>${c.flag}</span>
+        </div>
+        <div class="client-header-meta">
+          ${c.demographics?.age ? `<span><strong style="color:var(--text)">${escapeHtml(c.demographics.age)}</strong> y</span>` : ''}
+          ${c.demographics?.sex ? `<span>${escapeHtml(c.demographics.sex)}</span>` : ''}
+          ${c.demographics?.weight ? `<span>${escapeHtml(c.demographics.weight)} ${escapeHtml(c.demographics.weightUnit || 'lb')}</span>` : ''}
+          ${c.demographics?.primaryGoal ? `<span>Goal: <strong style="color:var(--text)">${escapeHtml(c.demographics.primaryGoal)}</strong></span>` : ''}
+          <span>Since ${fmtDate(c.createdAt)}</span>
+        </div>
+      </div>
+      <div class="client-header-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openClientModal('${c.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Edit
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteClient('${c.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>
+
+    <div class="tabs" id="clientTabs">
+      <button class="tab" data-tab="overview">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Overview
+      </button>
+      <button class="tab" data-tab="protocol">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 6 L8 20 a2 2 0 0 0 2 2 h4 a2 2 0 0 0 2 -2 L16 6"/></svg>
+        Protocol <span class="tab-count">${c.peptides.length}</span>
+      </button>
+      <button class="tab" data-tab="checkins">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Check-ins <span class="tab-count">${c.checkIns.length}</span>
+      </button>
+      <button class="tab" data-tab="labs">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v7.62L3.5 18a2 2 0 0 0 1.73 3h13.54a2 2 0 0 0 1.73-3L15 9.62V2"/><line x1="9" y1="2" x2="15" y2="2"/></svg>
+        Labs <span class="tab-count">${c.labs.length}</span>
+      </button>
+      <button class="tab" data-tab="notes">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        Notes
+      </button>
+    </div>
+
+    <div class="panel" id="panel-overview"></div>
+    <div class="panel" id="panel-protocol"></div>
+    <div class="panel" id="panel-checkins"></div>
+    <div class="panel" id="panel-labs"></div>
+    <div class="panel" id="panel-notes"></div>
+  `;
+
+  document.querySelectorAll('#clientTabs .tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === activeTab);
+    t.addEventListener('click', () => {
+      activeTab = t.dataset.tab;
+      document.querySelectorAll('#clientTabs .tab').forEach(x => x.classList.toggle('active', x === t));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      renderActiveTab(c);
+    });
+  });
+
+  renderActiveTab(c);
+}
+
+function renderActiveTab(c) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('panel-' + activeTab);
+  el.classList.add('active');
+
+  if (activeTab === 'overview') renderOverviewTab(el, c);
+  else if (activeTab === 'protocol') renderProtocolTab(el, c);
+  else if (activeTab === 'checkins') renderCheckinsTab(el, c);
+  else if (activeTab === 'labs') renderLabsTab(el, c);
+  else if (activeTab === 'notes') renderNotesTab(el, c);
+}
+
+/* --- Overview tab --- */
+function renderOverviewTab(el, c) {
+  const active = c.peptides.filter(p => p.status === 'active');
+  const latest = c.checkIns[0];
+  const scoreKeys = [
+    {k:'energy', label:'Energy', color:'#fbbf24'},
+    {k:'sleep', label:'Sleep', color:'#a78bfa'},
+    {k:'mood', label:'Mood', color:'#f472b6'},
+    {k:'libido', label:'Libido', color:'#fb7185'},
+    {k:'recovery', label:'Recovery', color:'#34d399'}
+  ];
+
+  el.innerHTML = `
+    <div class="overview-grid">
+      <div class="card g-6">
+        <div class="card-title"><span class="title-accent"></span>Demographics</div>
+        <div class="demo-grid">
+          <div class="demo-item">
+            <div class="demo-label">Age</div>
+            <div class="demo-value ${c.demographics?.age ? '' : 'empty'}">${escapeHtml(c.demographics?.age || 'Not set')}</div>
+          </div>
+          <div class="demo-item">
+            <div class="demo-label">Biological Sex</div>
+            <div class="demo-value ${c.demographics?.sex ? '' : 'empty'}">${escapeHtml(c.demographics?.sex || 'Not set')}</div>
+          </div>
+          <div class="demo-item">
+            <div class="demo-label">Weight</div>
+            <div class="demo-value ${c.demographics?.weight ? '' : 'empty'}">${c.demographics?.weight ? escapeHtml(c.demographics.weight) + ' ' + escapeHtml(c.demographics.weightUnit || 'lb') : 'Not set'}</div>
+          </div>
+          <div class="demo-item">
+            <div class="demo-label">Primary Goal</div>
+            <div class="demo-value ${c.demographics?.primaryGoal ? '' : 'empty'}">${escapeHtml(c.demographics?.primaryGoal || 'Not set')}</div>
+          </div>
+          <div class="demo-item full" style="grid-column: span 2;">
+            <div class="demo-label">Contraindications / Flags</div>
+            ${(c.demographics?.contraindications || []).length
+              ? `<div class="contra-list">${c.demographics.contraindications.map(x => `<span class="contra-chip">${escapeHtml(x)}</span>`).join('')}</div>`
+              : `<div class="demo-value empty">None recorded</div>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="card g-6">
+        <div class="card-title"><span class="title-accent"></span>Active Protocol Summary</div>
+        ${active.length === 0
+          ? `<div style="color: var(--text-muted); font-size: 13.5px;">No active peptides. <a style="color: var(--mint); cursor:pointer;" onclick="activeTab='protocol'; renderActiveTab(getClient('${c.id}'));document.querySelectorAll('#clientTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab==='protocol'));">Add one →</a></div>`
+          : `<div class="peptide-list">${active.map(p => {
+              const idx = c.peptides.findIndex(x => x.id === p.id);
+              return `<div class="peptide-row" style="--pep-color: ${peptideColor(idx)};">
+                <div class="pep-top">
+                  <div class="pep-name-block">
+                    <span class="pep-swatch"></span>
+                    <span class="pep-name">${escapeHtml(p.name)}</span>
+                  </div>
+                </div>
+                <div class="pep-details">
+                  <div class="pep-det"><div class="pep-det-l">Dose</div><div class="pep-det-v">${escapeHtml(p.dosage || '—')}</div></div>
+                  <div class="pep-det"><div class="pep-det-l">Frequency</div><div class="pep-det-v">${escapeHtml(p.frequency || '—')}</div></div>
+                  <div class="pep-det"><div class="pep-det-l">Day</div><div class="pep-det-v">${p.startDate ? (daysSince(p.startDate) + ' of cycle') : '—'}</div></div>
+                </div>
+              </div>`;
+            }).join('')}</div>`
+        }
+      </div>
+
+      <div class="card g-8">
+        <div class="card-title"><span class="title-accent"></span>Subjective Response Trends</div>
+        ${c.checkIns.length < 2
+          ? `<div style="color: var(--text-muted); font-size: 13.5px; padding: 14px 0;">Need at least 2 check-ins to show trends. ${c.checkIns.length === 0 ? 'Log the first one from the Check-ins tab.' : 'Log one more check-in.'}</div>`
+          : `<div class="chart-wrap"><canvas id="trendChart"></canvas></div>`}
+      </div>
+
+      <div class="card g-4">
+        <div class="card-title"><span class="title-accent"></span>Latest Check-in</div>
+        ${latest
+          ? `<div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="font-family:'Space Grotesk'; font-size: 14px; font-weight: 600;">${fmtDate(latest.date)}</div>
+              ${scoreKeys.map(s => {
+                const v = latest.scores?.[s.k] ?? 0;
+                return `<div style="display:flex; align-items:center; gap:10px; font-size:12.5px;">
+                  <span style="width:64px; color: var(--text-muted);">${s.label}</span>
+                  <div style="flex:1; height:6px; background: var(--surface-3); border-radius: 3px; overflow: hidden;">
+                    <div style="height:100%; width:${v*10}%; background:${s.color};"></div>
+                  </div>
+                  <span style="font-family:'Space Grotesk'; font-weight:700; color:${s.color}; width: 20px; text-align:right;">${v}</span>
+                </div>`;
+              }).join('')}
+            </div>`
+          : `<div style="color: var(--text-muted); font-size: 13.5px;">No check-ins yet.</div>`}
+      </div>
+    </div>
+  `;
+
+  if (c.checkIns.length >= 2) {
+    renderTrendChart(c);
+  }
+}
+
+function renderTrendChart(c) {
+  const canvas = document.getElementById('trendChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const sorted = [...c.checkIns].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const labels = sorted.map(ci => fmtDateShort(ci.date));
+
+  const series = [
+    { key:'energy', label:'Energy', color:'#fbbf24' },
+    { key:'sleep', label:'Sleep', color:'#a78bfa' },
+    { key:'mood', label:'Mood', color:'#f472b6' },
+    { key:'libido', label:'Libido', color:'#fb7185' },
+    { key:'recovery', label:'Recovery', color:'#34d399' }
+  ];
+
+  if (canvas._chart) canvas._chart.destroy();
+
+  canvas._chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: series.map(s => ({
+        label: s.label,
+        data: sorted.map(ci => ci.scores?.[s.key] ?? null),
+        borderColor: s.color,
+        backgroundColor: s.color + '22',
+        borderWidth: 2.2,
+        tension: 0.3,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        pointBackgroundColor: s.color,
+        spanGaps: true
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#93adc4', boxWidth: 12, padding: 14, font: { size: 12 } }
+        },
+        tooltip: {
+          backgroundColor: '#0d1e2e', borderColor: '#27527a', borderWidth: 1,
+          titleColor: '#e8f1f8', bodyColor: '#e8f1f8', padding: 10
+        }
+      },
+      scales: {
+        y: {
+          min: 0, max: 10,
+          ticks: { color: '#5e7a91', stepSize: 2 },
+          grid: { color: 'rgba(27,58,85,0.6)' }
+        },
+        x: {
+          ticks: { color: '#5e7a91' },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+/* --- Protocol tab --- */
+function renderProtocolTab(el, c) {
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Peptide Stack</h2>
+      <div class="section-actions">
+        <button class="btn btn-primary btn-sm" onclick="openPeptideModal('${c.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Peptide
+        </button>
+      </div>
+    </div>
+    ${c.peptides.length === 0
+      ? emptyStateHTML('No peptides yet', 'Add the first peptide to this client\'s protocol.',
+          `<button class="btn btn-primary" onclick="openPeptideModal('${c.id}')">Add Peptide</button>`)
+      : `<div class="peptide-list">${c.peptides.map((p, idx) => peptideRowHTML(c.id, p, idx)).join('')}</div>`}
+  `;
+}
+
+function peptideRowHTML(clientId, p, idx) {
+  const days = p.startDate ? daysSince(p.startDate) : null;
+  const color = peptideColor(idx);
+  return `
+    <div class="peptide-row" style="--pep-color: ${color};">
+      <div class="pep-top">
+        <div class="pep-name-block">
+          <span class="pep-swatch"></span>
+          <span class="pep-name">${escapeHtml(p.name)}</span>
+          <span class="status-pill status-${p.status}">
+            <span style="width:5px;height:5px;border-radius:50%;background:currentColor;"></span>
+            ${p.status}
+          </span>
+        </div>
+        <div class="pep-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openPeptideModal('${clientId}', '${p.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm btn-danger" onclick="if(confirm('Delete ${escapeHtml(p.name)}?')) { deletePeptide('${clientId}', '${p.id}'); render(); showToast('Peptide removed'); }">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pep-details">
+        <div class="pep-det"><div class="pep-det-l">Dosage</div><div class="pep-det-v">${escapeHtml(p.dosage || '—')}</div></div>
+        <div class="pep-det"><div class="pep-det-l">Frequency</div><div class="pep-det-v">${escapeHtml(p.frequency || '—')}</div></div>
+        <div class="pep-det"><div class="pep-det-l">Start</div><div class="pep-det-v">${fmtDate(p.startDate)}</div></div>
+        <div class="pep-det"><div class="pep-det-l">Planned End</div><div class="pep-det-v">${fmtDate(p.plannedEndDate)}</div></div>
+        <div class="pep-det"><div class="pep-det-l">Off-cycle</div><div class="pep-det-v">${p.offCycleWeeks ? escapeHtml(p.offCycleWeeks) + ' wk' : '—'}</div></div>
+        <div class="pep-det"><div class="pep-det-l">Day of Cycle</div><div class="pep-det-v">${days !== null && days >= 0 ? `Day ${days}` : '—'}</div></div>
+      </div>
+      ${p.notes || p.statusReason ? `<div class="pep-notes">
+        ${p.statusReason ? `<div style="color: var(--text-subtle); font-size:11.5px; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:4px;">Status reason</div><div style="margin-bottom:8px;">${escapeHtml(p.statusReason)}</div>` : ''}
+        ${p.notes ? `<div style="color: var(--text-subtle); font-size:11.5px; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:4px;">Notes</div>${escapeHtml(p.notes)}` : ''}
+      </div>` : ''}
+    </div>
+  `;
+}
+
+/* --- Check-ins tab --- */
+function renderCheckinsTab(el, c) {
+  const scoreKeys = [
+    {k:'energy', label:'Energy', color:'#fbbf24'},
+    {k:'sleep', label:'Sleep', color:'#a78bfa'},
+    {k:'mood', label:'Mood', color:'#f472b6'},
+    {k:'libido', label:'Libido', color:'#fb7185'},
+    {k:'recovery', label:'Recovery', color:'#34d399'}
+  ];
+
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Check-in Log</h2>
+      <div class="section-actions">
+        <button class="btn btn-primary btn-sm" onclick="openCheckinModal('${c.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Check-in
+        </button>
+      </div>
+    </div>
+    ${c.checkIns.length === 0
+      ? emptyStateHTML('No check-ins yet', 'Log a check-in to start building a response history.',
+          `<button class="btn btn-primary" onclick="openCheckinModal('${c.id}')">Log First Check-in</button>`)
+      : `<div class="checkin-list">${c.checkIns.map(ci => `
+          <div class="checkin-row">
+            <div class="checkin-top">
+              <div class="checkin-date">${fmtDate(ci.date)} <span style="font-weight:400;color:var(--text-subtle);font-size:12px;margin-left:6px;">(${daysSince(ci.date)}d ago)</span></div>
+              <div class="pep-actions">
+                <button class="btn btn-ghost btn-sm" onclick="openCheckinModal('${c.id}', '${ci.id}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+                <button class="btn btn-ghost btn-sm btn-danger" onclick="if(confirm('Delete check-in?')) { deleteCheckIn('${c.id}', '${ci.id}'); render(); showToast('Removed'); }">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="score-grid">
+              ${scoreKeys.map(s => {
+                const v = ci.scores?.[s.k] ?? 0;
+                return `<div class="score-cell" style="--score-color: ${s.color};">
+                  <div class="score-label">${s.label}</div>
+                  <div class="score-value">${v}</div>
+                  <div class="score-bar"><div class="score-bar-fill" style="width:${v*10}%"></div></div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="checkin-side">
+              <div class="side-block">
+                <h4>Side Effects</h4>
+                <p class="${ci.sideEffects ? '' : 'empty'}">${escapeHtml(ci.sideEffects || 'None reported')}</p>
+              </div>
+              <div class="side-block">
+                <h4>Compliance</h4>
+                <p class="${ci.compliance ? '' : 'empty'}">${escapeHtml(ci.compliance || 'No compliance notes')}</p>
+              </div>
+              ${ci.notes ? `<div class="side-block" style="grid-column: 1 / -1;">
+                <h4>Notes</h4>
+                <p>${escapeHtml(ci.notes)}</p>
+              </div>` : ''}
+            </div>
+          </div>
+        `).join('')}</div>`}
+  `;
+}
+
+/* --- Labs tab --- */
+function renderLabsTab(el, c) {
+  const numericMarkers = {};
+  c.labs.forEach(l => {
+    l.markers.forEach(m => {
+      const v = parseFloat(m.value);
+      if (!isNaN(v)) {
+        if (!numericMarkers[m.name]) numericMarkers[m.name] = [];
+        numericMarkers[m.name].push({ date: l.date, value: v, unit: m.unit });
+      }
+    });
+  });
+  const trendableMarkers = Object.entries(numericMarkers)
+    .filter(([_, pts]) => pts.length >= 2)
+    .map(([name, pts]) => ({ name, pts: pts.sort((a,b)=>new Date(a.date)-new Date(b.date)) }));
+
+  el.innerHTML = `
+    <div class="section-header">
+      <h2>Lab Results</h2>
+      <div class="section-actions">
+        <button class="btn btn-primary btn-sm" onclick="openLabModal('${c.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Lab Snapshot
+        </button>
+      </div>
+    </div>
+
+    ${trendableMarkers.length > 0 ? `
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-title"><span class="title-accent"></span>Biomarker Trends</div>
+        <div class="chart-wrap"><canvas id="labChart"></canvas></div>
+      </div>` : ''}
+
+    ${c.labs.length === 0
+      ? emptyStateHTML('No labs logged', 'Add lab markers like IGF-1, testosterone, fasting insulin, etc., to track trends.',
+          `<button class="btn btn-primary" onclick="openLabModal('${c.id}')">Add First Lab Snapshot</button>`)
+      : `<div class="lab-list">${c.labs.map(l => `
+          <div class="lab-row">
+            <div class="lab-top">
+              <div class="checkin-date">${fmtDate(l.date)} <span style="font-weight:400;color:var(--text-subtle);font-size:12px;margin-left:6px;">${l.markers.length} marker${l.markers.length===1?'':'s'}</span></div>
+              <div class="pep-actions">
+                <button class="btn btn-ghost btn-sm" onclick="openLabModal('${c.id}', '${l.id}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+                <button class="btn btn-ghost btn-sm btn-danger" onclick="if(confirm('Delete this lab entry?')) { deleteLab('${c.id}', '${l.id}'); render(); showToast('Removed'); }">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="marker-grid">
+              ${l.markers.map(m => `<div class="marker">
+                <div class="marker-name">${escapeHtml(m.name)}</div>
+                <div class="marker-val">${escapeHtml(m.value)}<span class="marker-unit">${escapeHtml(m.unit || '')}</span></div>
+              </div>`).join('')}
+            </div>
+            ${l.notes ? `<div class="pep-notes" style="margin-top:12px; padding-top:12px; border-top: 1px solid var(--border);">${escapeHtml(l.notes)}</div>` : ''}
+          </div>
+        `).join('')}</div>`}
+  `;
+
+  if (trendableMarkers.length > 0) {
+    const canvas = document.getElementById('labChart');
+    const ctx = canvas.getContext('2d');
+    if (canvas._chart) canvas._chart.destroy();
+    canvas._chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        datasets: trendableMarkers.map((m, idx) => ({
+          label: m.name,
+          data: m.pts.map(p => ({ x: p.date, y: p.value })),
+          borderColor: peptideColor(idx),
+          backgroundColor: peptideColor(idx) + '33',
+          borderWidth: 2.2,
+          tension: 0.25,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: peptideColor(idx)
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position:'bottom', labels: { color:'#93adc4', boxWidth: 12, padding: 14, font: { size: 12 } } },
+          tooltip: { backgroundColor:'#0d1e2e', borderColor:'#27527a', borderWidth:1, titleColor:'#e8f1f8', bodyColor:'#e8f1f8', padding:10 }
+        },
+        scales: {
+          x: { type: 'category', ticks: { color:'#5e7a91' }, grid: { display: false } },
+          y: { ticks: { color:'#5e7a91' }, grid: { color:'rgba(27,58,85,0.6)' } }
+        }
+      }
+    });
+  }
+}
+
+/* --- Notes tab --- */
+function renderNotesTab(el, c) {
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title"><span class="title-accent"></span>Clinical Notes</div>
+      <p style="color: var(--text-muted); font-size: 12.5px; margin-bottom: 14px;">
+        Free-form observations, history, context, and anything else you need to recall quickly before a call.
+      </p>
+      <textarea class="notes-area" id="notesArea" placeholder="Clinical notes, history, context, call prep...">${escapeHtml(c.notes || '')}</textarea>
+      <div class="notes-save-row">
+        <div class="saved-indicator" id="notesSaved">
+          <svg style="display:inline;vertical-align:-2px;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          Saved
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveNotes('${c.id}')">Save Notes</button>
+      </div>
+    </div>
+  `;
+  const ta = document.getElementById('notesArea');
+  let t;
+  ta.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      saveNotes(c.id, true);
+    }, 700);
+  });
+}
+
+function saveNotes(clientId, silent) {
+  const c = getClient(clientId); if (!c) return;
+  const ta = document.getElementById('notesArea');
+  if (!ta) return;
+  c.notes = ta.value;
+  saveState();
+  const ind = document.getElementById('notesSaved');
+  if (ind) { ind.classList.add('show'); setTimeout(()=>ind.classList.remove('show'), 1400); }
+  if (!silent) showToast('Notes saved');
+}
+
+/* ------------------ Settings ------------------ */
+function renderSettings(root) {
+  const sizeKB = Math.round((new Blob([JSON.stringify(state)]).size) / 1024 * 10) / 10;
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-title"><span class="title-accent"></span>Data Management</div>
+      <div class="settings-row">
+        <div>
+          <h4>Export data</h4>
+          <p>Download a JSON backup of all clients, protocols, check-ins, labs, and notes.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">Download JSON</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <h4>Import data</h4>
+          <p>Restore from a previously exported JSON backup. This replaces current data.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"/>
+      </div>
+      <div class="settings-row">
+        <div>
+          <h4>Load demo data</h4>
+          <p>Populate the app with realistic example clients so you can explore before committing real data.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDemoData()">Load Demo</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <h4 style="color: var(--danger);">Clear all data</h4>
+          <p>Permanently delete all clients and associated records. Cannot be undone.</p>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear Data</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 18px;">
+      <div class="card-title"><span class="title-accent"></span>Storage</div>
+      <div class="settings-row">
+        <div>
+          <h4>Local storage footprint</h4>
+          <p>All data lives in your browser's localStorage — nothing leaves this device.</p>
+        </div>
+        <div style="font-family:'Space Grotesk'; font-weight:700; color: var(--mint);">${sizeKB} KB</div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <h4>Clients</h4>
+          <p>Number of client records stored.</p>
+        </div>
+        <div style="font-family:'Space Grotesk'; font-weight:700; color: var(--mint);">${state.clients.length}</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 18px;">
+      <div class="card-title"><span class="title-accent"></span>About</div>
+      <p style="color: var(--text-muted); font-size: 13.5px; line-height: 1.6;">
+        Kosta Labs Peptide Protocol Tracker is a client-side clinical tracking tool. All data is stored locally in your browser
+        and persists across refreshes. For multi-device sync, export and re-import the JSON backup.
+      </p>
+    </div>
+  `;
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kosta-labs-backup-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Export complete');
+}
+
+function importData(event) {
+  const f = event.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.clients) throw new Error('Invalid backup format');
+      if (!confirm('Replace all current data with imported backup?')) return;
+      state = parsed;
+      saveState();
+      showToast('Import complete');
+      go('dashboard');
+    } catch (err) {
+      alert('Could not import: ' + err.message);
+    }
+  };
+  reader.readAsText(f);
+  event.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('This will permanently delete ALL clients and records. Continue?')) return;
+  if (!confirm('Are you sure? This cannot be undone.')) return;
+  state = structuredClone(defaultState);
+  saveState();
+  showToast('All data cleared');
+  go('dashboard');
+}
+
+/* ------------------ Modals ------------------ */
+function openModal(html, opts = {}) {
+  const root = document.getElementById('modalRoot');
+  const modal = document.getElementById('modal');
+  modal.className = 'modal' + (opts.large ? ' large' : '');
+  modal.innerHTML = html;
+  root.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => {
+    const first = modal.querySelector('input, textarea, select');
+    if (first) first.focus();
+  }, 50);
+}
+function closeModal() {
+  document.getElementById('modalRoot').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('modalRoot').addEventListener('click', (e) => {
+  if (e.target.id === 'modalRoot') closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ---- Client modal ---- */
+function openClientModal(id) {
+  const c = id ? getClient(id) : null;
+  const editing = !!c;
+  openModal(`
+    <div class="modal-header">
+      <h3>${editing ? 'Edit client' : 'New client'}</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="clientForm" onsubmit="event.preventDefault();">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Full name <span class="req">*</span></label>
+            <input name="name" required value="${escapeHtml(c?.name || '')}" placeholder="Jane Doe"/>
+          </div>
+          <div class="form-field">
+            <label>Age</label>
+            <input name="age" type="number" min="0" max="120" value="${escapeHtml(c?.demographics?.age || '')}" placeholder="42"/>
+          </div>
+          <div class="form-field">
+            <label>Biological sex</label>
+            <select name="sex">
+              <option value="">Not specified</option>
+              <option ${c?.demographics?.sex === 'Female' ? 'selected' : ''}>Female</option>
+              <option ${c?.demographics?.sex === 'Male' ? 'selected' : ''}>Male</option>
+              <option ${c?.demographics?.sex === 'Other' ? 'selected' : ''}>Other</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Weight</label>
+            <div style="display:flex; gap:6px;">
+              <input name="weight" type="number" step="0.1" value="${escapeHtml(c?.demographics?.weight || '')}" placeholder="180" style="flex:1;"/>
+              <select name="weightUnit" style="width: 80px;">
+                <option value="lb" ${c?.demographics?.weightUnit !== 'kg' ? 'selected' : ''}>lb</option>
+                <option value="kg" ${c?.demographics?.weightUnit === 'kg' ? 'selected' : ''}>kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Primary goal</label>
+            <input name="primaryGoal" value="${escapeHtml(c?.demographics?.primaryGoal || '')}" placeholder="Body recomp, recovery, longevity..."/>
+          </div>
+          <div class="form-field full">
+            <label>Contraindications / medical flags</label>
+            <input name="contraindications" value="${escapeHtml((c?.demographics?.contraindications || []).join(', '))}" placeholder="e.g. family history of cancer, autoimmune, comma separated"/>
+            <div class="hint">Comma-separated list of anything you need flagged before prescribing.</div>
+          </div>
+          <div class="form-field full">
+            <label>Status flag</label>
+            <div class="segmented">
+              <button type="button" class="seg-btn seg-green ${(c?.flag || 'green') === 'green' ? 'active' : ''}" data-flag="green">
+                <span class="flag-dot" style="background:var(--success)"></span> On track
+              </button>
+              <button type="button" class="seg-btn seg-yellow ${c?.flag === 'yellow' ? 'active' : ''}" data-flag="yellow">
+                <span class="flag-dot" style="background:var(--warning)"></span> Monitor
+              </button>
+              <button type="button" class="seg-btn seg-red ${c?.flag === 'red' ? 'active' : ''}" data-flag="red">
+                <span class="flag-dot" style="background:var(--danger)"></span> Urgent
+              </button>
+            </div>
+            <input type="hidden" name="flag" value="${c?.flag || 'green'}"/>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitClientModal('${id || ''}')">${editing ? 'Save' : 'Create client'}</button>
+    </div>
+  `);
+
+  document.querySelectorAll('.seg-btn[data-flag]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn[data-flag]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      document.querySelector('input[name=flag]').value = b.dataset.flag;
+    });
+  });
+}
+
+function submitClientModal(id) {
+  const form = document.getElementById('clientForm');
+  if (!form.name.value.trim()) { showToast('Name is required'); return; }
+  const data = {
+    name: form.name.value.trim(),
+    age: form.age.value,
+    sex: form.sex.value,
+    weight: form.weight.value,
+    weightUnit: form.weightUnit.value,
+    primaryGoal: form.primaryGoal.value.trim(),
+    contraindications: form.contraindications.value,
+    flag: form.flag.value
+  };
+  if (id) {
+    updateClient(id, data);
+    showToast('Client updated');
+  } else {
+    const c = createClient(data);
+    showToast('Client created');
+    closeModal();
+    go('client', { clientId: c.id, tab: 'overview' });
+    return;
+  }
+  closeModal();
+  render();
+}
+
+function confirmDeleteClient(id) {
+  const c = getClient(id);
+  if (!c) return;
+  if (!confirm(`Delete ${c.name} and all associated data? This cannot be undone.`)) return;
+  deleteClient(id);
+  showToast('Client deleted');
+  go('clients');
+}
+
+/* ---- Peptide modal ---- */
+function openPeptideModal(clientId, pepId) {
+  const c = getClient(clientId); if (!c) return;
+  const p = pepId ? c.peptides.find(x => x.id === pepId) : null;
+  const editing = !!p;
+
+  openModal(`
+    <div class="modal-header">
+      <h3>${editing ? 'Edit peptide' : 'Add peptide'}</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="pepForm" onsubmit="event.preventDefault();">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Peptide name <span class="req">*</span></label>
+            <input name="name" required value="${escapeHtml(p?.name || '')}" placeholder="BPC-157, Ipamorelin, CJC-1295..." list="pepSuggestions"/>
+            <datalist id="pepSuggestions">
+              <option value="BPC-157"><option value="TB-500"><option value="CJC-1295"><option value="Ipamorelin">
+              <option value="Sermorelin"><option value="Tesamorelin"><option value="Semaglutide"><option value="Tirzepatide">
+              <option value="GHK-Cu"><option value="Melanotan II"><option value="PT-141"><option value="Selank">
+              <option value="Semax"><option value="DSIP"><option value="Epithalon"><option value="MOTS-c">
+            </datalist>
+          </div>
+          <div class="form-field">
+            <label>Dosage <span class="req">*</span></label>
+            <input name="dosage" required value="${escapeHtml(p?.dosage || '')}" placeholder="250 mcg"/>
+          </div>
+          <div class="form-field">
+            <label>Frequency <span class="req">*</span></label>
+            <input name="frequency" required value="${escapeHtml(p?.frequency || '')}" placeholder="Once daily, 5x/week" list="freqSuggestions"/>
+            <datalist id="freqSuggestions">
+              <option value="Once daily"><option value="Twice daily"><option value="Every other day">
+              <option value="5x/week"><option value="3x/week"><option value="Weekly">
+              <option value="Pre-workout"><option value="Before bed">
+            </datalist>
+          </div>
+          <div class="form-field">
+            <label>Start date <span class="req">*</span></label>
+            <input name="startDate" type="date" required value="${p?.startDate || todayISO()}"/>
+          </div>
+          <div class="form-field">
+            <label>Planned end date</label>
+            <input name="plannedEndDate" type="date" value="${p?.plannedEndDate || ''}"/>
+          </div>
+          <div class="form-field">
+            <label>Off-cycle (weeks)</label>
+            <input name="offCycleWeeks" type="number" min="0" value="${escapeHtml(p?.offCycleWeeks || '')}" placeholder="4"/>
+          </div>
+          <div class="form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="active" ${(p?.status || 'active') === 'active' ? 'selected' : ''}>Active</option>
+              <option value="paused" ${p?.status === 'paused' ? 'selected' : ''}>Paused</option>
+              <option value="completed" ${p?.status === 'completed' ? 'selected' : ''}>Completed</option>
+            </select>
+          </div>
+          <div class="form-field full">
+            <label>Status reason</label>
+            <input name="statusReason" value="${escapeHtml(p?.statusReason || '')}" placeholder="e.g. Mid-cycle, paused for labs, completed 8-week cycle"/>
+          </div>
+          <div class="form-field full">
+            <label>Protocol notes</label>
+            <textarea name="notes" placeholder="Reconstitution, injection site rotation, timing relative to meals, etc.">${escapeHtml(p?.notes || '')}</textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitPeptideModal('${clientId}', '${pepId || ''}')">${editing ? 'Save' : 'Add peptide'}</button>
+    </div>
+  `, { large: true });
+}
+
+function submitPeptideModal(clientId, pepId) {
+  const form = document.getElementById('pepForm');
+  if (!form.name.value.trim() || !form.dosage.value.trim() || !form.frequency.value.trim() || !form.startDate.value) {
+    showToast('Fill required fields'); return;
+  }
+  const data = {
+    name: form.name.value.trim(),
+    dosage: form.dosage.value.trim(),
+    frequency: form.frequency.value.trim(),
+    startDate: form.startDate.value,
+    plannedEndDate: form.plannedEndDate.value,
+    offCycleWeeks: form.offCycleWeeks.value,
+    status: form.status.value,
+    statusReason: form.statusReason.value.trim(),
+    notes: form.notes.value.trim()
+  };
+  if (pepId) { updatePeptide(clientId, pepId, data); showToast('Peptide updated'); }
+  else { addPeptide(clientId, data); showToast('Peptide added'); }
+  closeModal();
+  render();
+}
+
+/* ---- Check-in modal ---- */
+function openCheckinModal(clientId, ciId) {
+  const c = getClient(clientId); if (!c) return;
+  const ci = ciId ? c.checkIns.find(x => x.id === ciId) : null;
+  const editing = !!ci;
+  const scores = ci?.scores || { energy:5, sleep:5, mood:5, libido:5, recovery:5 };
+  const cfg = [
+    { k: 'energy', label: 'Energy', color: '#fbbf24' },
+    { k: 'sleep', label: 'Sleep', color: '#a78bfa' },
+    { k: 'mood', label: 'Mood', color: '#f472b6' },
+    { k: 'libido', label: 'Libido', color: '#fb7185' },
+    { k: 'recovery', label: 'Recovery', color: '#34d399' }
+  ];
+
+  openModal(`
+    <div class="modal-header">
+      <h3>${editing ? 'Edit check-in' : 'New check-in'}</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="ciForm" onsubmit="event.preventDefault();">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Check-in date <span class="req">*</span></label>
+            <input name="date" type="date" required value="${ci?.date || todayISO()}"/>
+          </div>
+          <div class="form-field full">
+            <label>Subjective scores (1-10)</label>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${cfg.map(s => `
+                <div class="score-slider-row" style="--mint:${s.color}">
+                  <label style="color:${s.color};">${s.label}</label>
+                  <input type="range" min="1" max="10" name="score_${s.k}" value="${scores[s.k] || 5}" style="accent-color:${s.color};" oninput="this.nextElementSibling.textContent=this.value; this.nextElementSibling.style.color='${s.color}';"/>
+                  <span class="score-num" style="color:${s.color};">${scores[s.k] || 5}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="form-field full">
+            <label>Side effects</label>
+            <textarea name="sideEffects" placeholder="Any adverse reactions, injection site response, headaches, etc.">${escapeHtml(ci?.sideEffects || '')}</textarea>
+          </div>
+          <div class="form-field full">
+            <label>Compliance notes</label>
+            <input name="compliance" value="${escapeHtml(ci?.compliance || '')}" placeholder="e.g. 6/7 days this week, missed weekend dose"/>
+          </div>
+          <div class="form-field full">
+            <label>Additional notes</label>
+            <textarea name="notes" placeholder="Anything else worth capturing about this period...">${escapeHtml(ci?.notes || '')}</textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCheckinModal('${clientId}', '${ciId || ''}')">${editing ? 'Save' : 'Log check-in'}</button>
+    </div>
+  `, { large: true });
+}
+
+function submitCheckinModal(clientId, ciId) {
+  const form = document.getElementById('ciForm');
+  if (!form.date.value) { showToast('Date required'); return; }
+  const data = {
+    date: form.date.value,
+    scores: {
+      energy: +form.score_energy.value,
+      sleep: +form.score_sleep.value,
+      mood: +form.score_mood.value,
+      libido: +form.score_libido.value,
+      recovery: +form.score_recovery.value
+    },
+    sideEffects: form.sideEffects.value.trim(),
+    compliance: form.compliance.value.trim(),
+    notes: form.notes.value.trim()
+  };
+  if (ciId) { updateCheckIn(clientId, ciId, data); showToast('Check-in updated'); }
+  else { addCheckIn(clientId, data); showToast('Check-in logged'); }
+  closeModal();
+  render();
+}
+
+/* ---- Lab modal ---- */
+function openLabModal(clientId, labId) {
+  const c = getClient(clientId); if (!c) return;
+  const l = labId ? c.labs.find(x => x.id === labId) : null;
+  const editing = !!l;
+  const markers = l?.markers?.length ? l.markers : [{ name:'', value:'', unit:'' }];
+
+  openModal(`
+    <div class="modal-header">
+      <h3>${editing ? 'Edit lab snapshot' : 'Add lab snapshot'}</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="labForm" onsubmit="event.preventDefault();">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Lab date <span class="req">*</span></label>
+            <input name="date" type="date" required value="${l?.date || todayISO()}"/>
+          </div>
+          <div class="form-field full">
+            <label>Markers</label>
+            <div class="marker-editor" id="markerEditor">
+              ${markers.map(m => markerRowHTML(m)).join('')}
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top: 8px; align-self: flex-start;" onclick="addMarkerRow()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add marker
+            </button>
+            <div class="hint" style="margin-top: 6px;">Common: IGF-1, Testosterone (total/free), Estradiol, Fasting Insulin, HbA1c, hs-CRP, TSH, Free T3, Free T4, DHEA-S, Cortisol, HDL, LDL, Triglycerides.</div>
+          </div>
+          <div class="form-field full">
+            <label>Notes</label>
+            <textarea name="notes" placeholder="Context, fasting status, time of day, lab source...">${escapeHtml(l?.notes || '')}</textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitLabModal('${clientId}', '${labId || ''}')">${editing ? 'Save' : 'Add labs'}</button>
+    </div>
+  `, { large: true });
+}
+
+function markerRowHTML(m) {
+  return `
+    <div class="marker-editor-row">
+      <input placeholder="Marker (e.g. IGF-1)" data-field="name" value="${escapeHtml(m.name || '')}" list="markerSuggestions"/>
+      <input placeholder="Value" data-field="value" value="${escapeHtml(m.value || '')}"/>
+      <input placeholder="Unit" data-field="unit" value="${escapeHtml(m.unit || '')}" list="unitSuggestions"/>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="this.closest('.marker-editor-row').remove()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+    </div>
+    <datalist id="markerSuggestions">
+      <option>IGF-1<option>Testosterone (Total)<option>Testosterone (Free)<option>Estradiol
+      <option>Fasting Insulin<option>HbA1c<option>Fasting Glucose<option>hs-CRP
+      <option>TSH<option>Free T3<option>Free T4<option>DHEA-S<option>Cortisol
+      <option>HDL<option>LDL<option>Triglycerides<option>Total Cholesterol
+    </datalist>
+    <datalist id="unitSuggestions">
+      <option>ng/mL<option>ng/dL<option>pg/mL<option>mIU/L<option>µIU/mL<option>%
+      <option>mg/dL<option>µg/dL<option>nmol/L<option>pmol/L
+    </datalist>
+  `;
+}
+
+function addMarkerRow() {
+  const editor = document.getElementById('markerEditor');
+  const wrap = document.createElement('div');
+  wrap.innerHTML = markerRowHTML({});
+  // keep only the row div (datalists already exist earlier)
+  const row = wrap.querySelector('.marker-editor-row');
+  editor.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function submitLabModal(clientId, labId) {
+  const form = document.getElementById('labForm');
+  const rows = document.querySelectorAll('#markerEditor .marker-editor-row');
+  const markers = [];
+  rows.forEach(r => {
+    const name = r.querySelector('[data-field=name]').value.trim();
+    const value = r.querySelector('[data-field=value]').value.trim();
+    const unit = r.querySelector('[data-field=unit]').value.trim();
+    if (name && value) markers.push({ name, value, unit });
+  });
+  if (!form.date.value) { showToast('Date required'); return; }
+  if (markers.length === 0) { showToast('Add at least one marker'); return; }
+  const data = { date: form.date.value, markers, notes: form.notes.value.trim() };
+  if (labId) { updateLab(clientId, labId, data); showToast('Labs updated'); }
+  else { addLab(clientId, data); showToast('Lab snapshot added'); }
+  closeModal();
+  render();
+}
+
+/* ------------------ Demo data ------------------ */
+function loadDemoData() {
+  if (state.clients.length > 0 && !confirm('Replace current data with demo clients?')) return;
+
+  const daysAgo = (n) => {
+    const d = new Date(); d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0,10);
+  };
+
+  state = structuredClone(defaultState);
+
+  const c1 = createClient({
+    name: 'Alex Morgan',
+    age: 38, sex: 'Male', weight: '182', weightUnit: 'lb',
+    primaryGoal: 'Recovery & joint repair',
+    contraindications: 'Family hx of thyroid cancer',
+    flag: 'green'
+  });
+  addPeptide(c1.id, { name:'BPC-157', dosage:'250 mcg', frequency:'Twice daily (SC)', startDate: daysAgo(42), plannedEndDate: daysAgo(-14), offCycleWeeks:'4', status:'active', statusReason:'Week 6 of 8', notes:'SC injection at site of injury (left knee). Rotating ant/lateral thigh.' });
+  addPeptide(c1.id, { name:'TB-500', dosage:'2.5 mg', frequency:'Weekly (IM)', startDate: daysAgo(42), plannedEndDate: daysAgo(-14), offCycleWeeks:'6', status:'active', statusReason:'Stacked with BPC-157', notes:'Loading phase complete.' });
+  [35, 28, 21, 14, 7].forEach((d, i) => {
+    addCheckIn(c1.id, {
+      date: daysAgo(d),
+      scores: { energy: 6+i*0.5|0, sleep: 6+i*0.3|0, mood: 6+i*0.4|0, libido: 6, recovery: 5+i },
+      sideEffects: i===0 ? 'Mild injection site redness, resolved <24h' : '',
+      compliance: i<2 ? '7/7' : '6/7',
+      notes: i===4 ? 'Reports noticeably improved knee flexion. Sleeping through the night again.' : ''
+    });
+  });
+  addLab(c1.id, { date: daysAgo(50), markers: [
+    { name:'IGF-1', value:'142', unit:'ng/mL' },
+    { name:'hs-CRP', value:'1.8', unit:'mg/L' },
+    { name:'Testosterone (Total)', value:'580', unit:'ng/dL' }
+  ], notes: 'Baseline before protocol.'});
+  addLab(c1.id, { date: daysAgo(7), markers: [
+    { name:'IGF-1', value:'168', unit:'ng/mL' },
+    { name:'hs-CRP', value:'0.9', unit:'mg/L' },
+    { name:'Testosterone (Total)', value:'612', unit:'ng/dL' }
+  ], notes: 'Mid-cycle. Inflammation markers improving.' });
+  getClient(c1.id).notes = 'Primarily training-focused. Former college athlete, chronic left knee issue from ACL rebuild 2019. Very compliant, prefers morning injections.';
+
+  const c2 = createClient({
+    name: 'Priya Shah',
+    age: 45, sex: 'Female', weight: '138', weightUnit: 'lb',
+    primaryGoal: 'Body recomposition',
+    contraindications: '',
+    flag: 'yellow'
+  });
+  addPeptide(c2.id, { name:'Tesamorelin', dosage:'1 mg', frequency:'Once daily (AM)', startDate: daysAgo(21), status:'active', statusReason:'Building to full dose', notes:'Titrating up from 0.5mg.' });
+  addPeptide(c2.id, { name:'Ipamorelin', dosage:'300 mcg', frequency:'Before bed', startDate: daysAgo(21), status:'active', notes:'Paired with Tesa for pulsatile GH.' });
+  addCheckIn(c2.id, {
+    date: daysAgo(14),
+    scores: { energy: 5, sleep: 6, mood: 5, libido: 4, recovery: 6 },
+    sideEffects: 'Mild water retention, some fatigue first week',
+    compliance: '14/14',
+    notes: ''
+  });
+  addCheckIn(c2.id, {
+    date: daysAgo(3),
+    scores: { energy: 7, sleep: 8, mood: 7, libido: 6, recovery: 7 },
+    sideEffects: 'Water retention resolved',
+    compliance: '11/11',
+    notes: 'Down 2 lb, noticeable reduction in abdominal fullness.'
+  });
+
+  const c3 = createClient({
+    name: 'Marcus Chen',
+    age: 52, sex: 'Male', weight: '198', weightUnit: 'lb',
+    primaryGoal: 'Longevity & cognitive',
+    contraindications: 'Prior MI 2021',
+    flag: 'red'
+  });
+  addPeptide(c3.id, { name:'Epithalon', dosage:'10 mg', frequency:'Daily x 10 days', startDate: daysAgo(8), status:'active', statusReason:'Pulse course', notes:'Quarterly pulse protocol.' });
+  addPeptide(c3.id, { name:'MOTS-c', dosage:'5 mg', frequency:'3x/week', startDate: daysAgo(35), status:'paused', statusReason:'Hold pending cardiology clearance', notes:'Paused after elevated resting HR reported.' });
+
+  saveState();
+  showToast('Demo data loaded');
+  go('dashboard');
+}
+
+/* ------------------ Nav binding ------------------ */
+document.querySelectorAll('.nav-btn').forEach(b => {
+  b.addEventListener('click', () => go(b.dataset.view));
+});
+
+/* ------------------ Initial render ------------------ */
+render();
+</script>
+</body>
+</html>
